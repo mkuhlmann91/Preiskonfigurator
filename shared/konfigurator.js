@@ -3368,10 +3368,6 @@ function updateControllerUI() {
   if (!seg) return;
   setActive(seg, state.controller);
   document.getElementById('ctrlFeatures').innerHTML = CTRL_FEATURES[state.controller].map(([de, en]) => `<li>${tr(de, en)}</li>`).join('');
-  const model = pickController();
-  document.getElementById('ctrlModel').innerHTML = model
-    ? `${tr('Für deine Wand', 'For your wall')}: <b>${model}</b>`
-    : tr('Für deine Wand: mehrere Controller, wir beraten dich.', 'For your wall: several controllers, we will advise you.');
 }
 
 function updateHUD(dims) {
