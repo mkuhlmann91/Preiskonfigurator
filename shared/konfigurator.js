@@ -3351,8 +3351,7 @@ const CTRL_FEATURES = {
   ],
   cable: [
     ['Live-Signal per HDMI vom Laptop, Kamera oder Mischpult', 'Live signal via HDMI from laptop, camera or mixer'],
-    ['Bild in Echtzeit, ohne Verzögerung', 'Real-time picture, no delay'],
-    ['Ideal für Events, Bühne und Spielstand', 'Ideal for events, stages and scoreboards']
+    ['Bild in Echtzeit, ohne Verzögerung', 'Real-time picture, no delay']
   ]
 };
 // Kleinster Controller der gewählten Art, der die Wand schafft (null = mehrere Controller nötig)
