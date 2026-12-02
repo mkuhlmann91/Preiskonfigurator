@@ -3282,7 +3282,7 @@ function buildDummyFigure() {
 function viewingDistanceForPitch(pitchMm) {
   // Vom Kunden vorgegebene Richtwerte für den empfohlenen Mindestabstand.
   // 1,5 / 2 / 3,9 / 4,8 sind daraus abgeleitet (ca. 1,2–1,3 m pro mm Pitch).
-  const table = { 1.25: 1.5, 1.5: 2, 1.53: 2, 1.86: 2.3, 2: 2.5, 2.5: 3, 3.076: 4, 4: 5, 5: 6, 6: 7, 8: 10, 10: 12, 2.6: 3, 2.9: 3.5, 3.9: 5, 4.8: 6 };
+  const table = { 1.25: 1.5, 1.5: 2, 1.53: 2, 1.86: 2.3, 1.9: 2.3, 2: 2.5, 2.5: 3, 3.076: 4, 4: 5, 5: 6, 6: 7, 8: 10, 10: 12, 2.6: 3, 2.9: 3.5, 3.9: 5, 4.8: 6 };
   return table[pitchMm] ?? pitchMm;
 }
 
@@ -3481,9 +3481,9 @@ document.getElementById('segLocation').addEventListener('click', (e) => {
 // Verfügbare Pixel Pitches je Einsatzort
 const PITCHES = IS_FEST ? {
   indoor: [1.25, 1.53, 1.86, 2, 2.5, 3.076, 4],  // Panels 640 × 480 mm
-  outdoor: [2.5, 3.076, 4, 5, 6, 8, 10]           // Panels 960 × 960 mm
+  outdoor: [2.5, 3.076, 4, 5, 8, 10]              // Panels 960 × 960 mm (Preisliste Nov 2026: kein P6)
 } : {
-  indoor: [1.5, 2, 2.6, 2.9, 3.9],
+  indoor: [1.9, 2.6, 2.9, 3.9],   // Preisliste Nov 2026 (Allrounder / Pro X)
   outdoor: [2.6, 2.9, 3.9, 4.8]
 };
 const pitchesFor = (loc) => PITCHES[loc] || PITCHES.indoor;
@@ -3972,7 +3972,9 @@ function applyHash() {
   const legacyRows = q.has('h') ? num('h', 3) * (q.get('panel') === '0.5x0.5' ? 1 : 2) : state.rows;
   state.rows = clamp(Math.round(num('hm', legacyRows)), LIMITS.rows[0], LIMITS.rows[1]);
   const pitch = num('pitch', state.pitch);
-  state.pitch = pitchesFor(state.location).includes(pitch) ? pitch : state.pitch;
+  // Pitch, den es nicht (mehr) gibt (alte Links, z. B. P1.5 / P2 / P6), auf den nächstliegenden setzen
+  const pl = pitchesFor(state.location);
+  state.pitch = pl.reduce((best, p) => (Math.abs(p - pitch) < Math.abs(best - pitch) ? p : best), pl[0]);
   state.gob = q.get('gob') === '1' && state.location === 'indoor';
   state.ratio169 = q.get('f169') === '1';
   document.getElementById('ratio169').checked = state.ratio169;
