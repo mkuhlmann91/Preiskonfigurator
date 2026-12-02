@@ -3361,7 +3361,7 @@ function pickController() {
   const hit = CONTROLLERS[state.controller].find(([, px, mw, mh]) => w * h <= px && (!mw || w <= mw) && (!mh || h <= mh));
   return hit ? hit[0] : null;
 }
-const controllerTypeLabel = () => (state.controller === 'cable' ? tr('Kabel (live)', 'Wired (live)') : tr('Wireless (WLAN)', 'Wireless (Wi-Fi)'));
+const controllerTypeLabel = () => (state.controller === 'cable' ? tr('Kabel', 'Wired') : 'Wireless');
 function updateControllerUI() {
   const seg = document.getElementById('segController');
   if (!seg) return;
