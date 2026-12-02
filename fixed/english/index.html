@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<link rel="stylesheet" href="/shared/konfigurator.css?v=20261202a">
+<link rel="stylesheet" href="/shared/konfigurator.css?v=20261202b">
 </head>
 <body data-track="fest">
 <div class="app">
@@ -144,6 +144,19 @@
         </div>
       </div>
 
+      <div class="field" id="ctrlField">
+        <div class="title-row">
+          <span class="title-text">Controller</span>
+          <span class="info-wrap"><button type="button" class="info-btn">i</button><span class="tooltip-pop">Live picture or scoreboard? Take the wired controller. We pick the right model automatically based on the size and resolution of your wall.</span></span>
+        </div>
+        <div class="segmented" id="segController">
+          <div class="seg-btn" data-val="wireless">Wireless</div>
+          <div class="seg-btn active" data-val="cable">Wired</div>
+        </div>
+        <ul class="ctrl-features" id="ctrlFeatures"></ul>
+        <p class="ctrl-model" id="ctrlModel"></p>
+      </div>
+
       <div class="field" id="gobField">
         <div class="switch-row">
           <div class="txt">GOB coating<span class="info-wrap"><button type="button" class="info-btn">i</button><span class="tooltip-pop">GOB (Glue on Board): a clear resin layer is cast directly onto the LEDs. It protects against splashes and knocks and keeps moisture, dust and damage away, for example when cleaning or touching. Only available for indoor panels.</span></span></div>
@@ -215,6 +228,6 @@
   </div>
 </div>
 
-<script src="/shared/konfigurator.js?v=20261202a"></script>
+<script src="/shared/konfigurator.js?v=20261202b"></script>
 </body>
 </html>

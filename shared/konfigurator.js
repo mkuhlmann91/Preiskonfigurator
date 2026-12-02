@@ -44,6 +44,7 @@ const state = {
   panelType: 'mix',     // Festinstallation: 960 × 960 mit 640 × 480 am Rand (Indoor und Outdoor)
   bracket: true,        // Festinstallation: Wandhalterung (Gestell) immer inklusive
   gob: false,
+  controller: 'cable', // 'cable' (live per HDMI) | 'wireless' (Player mit WLAN)
   ratio169: false,      // Größe nur in 16:9-Schritten (Haken bei „Größe der Wand“)
   showEdges: true,
   showDummy: true,     // Figur ist immer sichtbar (kein Schalter mehr)
@@ -3330,6 +3331,49 @@ function buildDistanceIndicator(dims) {
 
 
 
+/* ------------------------------- CONTROLLER -------------------------------- */
+// Ladekapazität laut NovaStar-Produktliste 2026 (8 Bit, 60 Hz), TB40 laut Datenblatt.
+// [Name, max. Pixel, max. Breite, max. Höhe]
+const CONTROLLERS = {
+  cable: [
+    ['Novastar VX400 Pro', 2600000], ['Novastar VX600 Pro', 3900000],
+    ['Novastar VX1000 Pro', 6500000], ['Novastar VX2000 Pro', 13000000]
+  ],
+  wireless: [
+    ['Novastar TB20 Plus', 650000], ['Novastar TB40', 1300000, 4096, 4096], ['Novastar TB60', 2300000],
+    ['Novastar TU15 Pro', 2600000, 4096, 1920], ['Novastar TU20 Pro', 2880000, 4096, 1920]
+  ]
+};
+const CTRL_FEATURES = {
+  wireless: [
+    ['Kabellose Steuerung und Konfiguration über WLAN', 'Wireless control and setup via Wi-Fi'],
+    ['Eigenständige Wiedergabe gespeicherter Medieninhalte', 'Plays stored media content on its own']
+  ],
+  cable: [
+    ['Live-Signal per HDMI vom Laptop, Kamera oder Mischpult', 'Live signal via HDMI from laptop, camera or mixer'],
+    ['Bild in Echtzeit, ohne Verzögerung', 'Real-time picture, no delay'],
+    ['Ideal für Events, Bühne und Spielstand', 'Ideal for events, stages and scoreboards']
+  ]
+};
+// Kleinster Controller der gewählten Art, der die Wand schafft (null = mehrere Controller nötig)
+function pickController() {
+  const L = getLayout();
+  const w = Math.round((L.totalWidth * 1000) / state.pitch), h = Math.round((L.totalHeight * 1000) / state.pitch);
+  const hit = CONTROLLERS[state.controller].find(([, px, mw, mh]) => w * h <= px && (!mw || w <= mw) && (!mh || h <= mh));
+  return hit ? hit[0] : null;
+}
+const controllerTypeLabel = () => (state.controller === 'cable' ? tr('Kabel (live)', 'Wired (live)') : tr('Wireless (WLAN)', 'Wireless (Wi-Fi)'));
+function updateControllerUI() {
+  const seg = document.getElementById('segController');
+  if (!seg) return;
+  setActive(seg, state.controller);
+  document.getElementById('ctrlFeatures').innerHTML = CTRL_FEATURES[state.controller].map(([de, en]) => `<li>${tr(de, en)}</li>`).join('');
+  const model = pickController();
+  document.getElementById('ctrlModel').innerHTML = model
+    ? `${tr('Für deine Wand', 'For your wall')}: <b>${model}</b>`
+    : tr('Für deine Wand: mehrere Controller, wir beraten dich.', 'For your wall: several controllers, we will advise you.');
+}
+
 function updateHUD(dims) {
   const L = getLayout();
   const pitchMm = state.pitch;
@@ -3361,6 +3405,7 @@ function rebuild() {
   if (IS_FEST) orbit.target.set(0, Math.max(2.2, wallGroup.position.y - 0.6), tz);
   else orbit.target.set(0, dims.totalHeight / 2 + (state.mount === 'floor' ? 0.3 : 1.2), tz);
   updateHUD(dims);
+  updateControllerUI();
   updateConfigPreview();
   updateSizeDisplay();
 }
@@ -3687,6 +3732,12 @@ document.getElementById('pitchSelect').addEventListener('change', (e) => {
   updateDistDisplay();
   rebuild();
 });
+document.getElementById('segController').addEventListener('click', (e) => {
+  const btn = e.target.closest('.seg-btn'); if (!btn) return;
+  state.controller = btn.getAttribute('data-val');
+  updateControllerUI();
+  updateConfigPreview();
+});
 document.getElementById('gobToggle').addEventListener('change', (e) => {
   state.gob = e.target.checked;
   rebuild();
@@ -3717,6 +3768,7 @@ function buildConfigText() {
       `Empf. Betrachtungsabstand ca.: ${viewingDistanceForPitch(state.pitch).toFixed(1)} m`,
       `Montage: ${mountLabel}`,
       `GOB-Beschichtung: ${state.gob ? 'Ja' : 'Nein'}`,
+      `Controller: ${controllerTypeLabel()}, ${pickController() || 'mehrere Controller (Beratung)'}`,
       `Gewicht ca.: ${totalWeight} kg (ca. ${CONFIG.fest.weightPerM2} kg/m²)`
     ].join('\n');
   }
@@ -3732,6 +3784,7 @@ function buildConfigText() {
     `Empf. Betrachtungsabstand ca.: ${viewingDistanceForPitch(state.pitch).toFixed(1)} m`,
     `Aufbauart: ${mountLabel}`,
     `GOB-Beschichtung: ${state.gob ? 'Ja' : 'Nein'}`,
+    `Controller: ${controllerTypeLabel()}, ${pickController() || 'mehrere Controller (Beratung)'}`,
     `Gewicht ca.: ${totalWeight} kg (inkl. Kabel)`
   ];
   return lines.join('\n');
@@ -3754,6 +3807,7 @@ function buildConfigTextEn(L, totalWidth, totalHeight, totalWeight) {
       `Recommended viewing distance approx.: ${viewingDistanceForPitch(state.pitch).toFixed(1)} m`,
       `Mounting: ${mountLabel}`,
       `GOB coating: ${state.gob ? 'Yes' : 'No'}`,
+      `Controller: ${controllerTypeLabel()}, ${pickController() || 'several controllers (advice)'}`,
       `Weight approx.: ${totalWeight} kg (approx. ${CONFIG.fest.weightPerM2} kg/m²)`
     ].join('\n');
   }
@@ -3768,6 +3822,7 @@ function buildConfigTextEn(L, totalWidth, totalHeight, totalWeight) {
     `Recommended viewing distance approx.: ${viewingDistanceForPitch(state.pitch).toFixed(1)} m`,
     `Setup: ${mountLabel}`,
     `GOB coating: ${state.gob ? 'Yes' : 'No'}`,
+    `Controller: ${controllerTypeLabel()}, ${pickController() || 'several controllers (advice)'}`,
     `Weight approx.: ${totalWeight} kg (incl. cables)`
   ].join('\n');
 }
@@ -3949,7 +4004,7 @@ function configToHash() {
   const q = new URLSearchParams({
     ort: state.location, aufbau: state.mount,
     b: state.cols, hm: state.rows, pitch: state.pitch,
-    gob: state.gob ? 1 : 0, abstand: state.personDist, f169: state.ratio169 ? 1 : 0,
+    gob: state.gob ? 1 : 0, ctrl: state.controller === 'wireless' ? 'w' : 'k', abstand: state.personDist, f169: state.ratio169 ? 1 : 0,
 
     inhalt: state.content === 'custom' ? 'logo' : state.content
   });
@@ -3977,6 +4032,7 @@ function applyHash() {
   state.pitch = pl.reduce((best, p) => (Math.abs(p - pitch) < Math.abs(best - pitch) ? p : best), pl[0]);
   state.gob = q.get('gob') === '1' && state.location === 'indoor';
   state.ratio169 = q.get('f169') === '1';
+  state.controller = q.get('ctrl') === 'w' ? 'wireless' : 'cable';
   document.getElementById('ratio169').checked = state.ratio169;
   state.personDist = clamp(num('abstand', viewingDistanceForPitch(state.pitch)), 1, state.location === 'outdoor' ? 30 : 20);
   state.content = pick(q.get('inhalt'), IS_FEST ? ['logo', 'promo', 'score'] : ['logo', 'pink', 'promo', 'score'], state.content);
