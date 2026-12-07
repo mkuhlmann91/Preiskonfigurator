@@ -3391,6 +3391,7 @@ function updateHUD(dims) {
 
 function rebuild() {
   if (state.ratio169) snap169();
+  ensureMinArea();
   applyEnvironment();
   const dims = buildWallMeshes();
   buildSupport(dims);
@@ -3618,6 +3619,45 @@ const LIMITS = {
   get rows() { return [IS_FEST ? 1 : 2, Math.floor(MAX_WALL_M / getPanelDims().panelH + 1e-9)]; } // in Panel-Schritten
 };
 
+// Mindestgröße der Wand (Marvin, Dez 2026): 3 m² auf allen Konfiguratoren.
+// Minus-Buttons sperren darunter; eingetippte Maße und alte Links werden hochgerundet.
+const MIN_AREA_M2 = 3;
+function wallArea() { const L = getLayout(); return L.totalWidth * L.totalHeight; }
+function belowMin() { return wallArea() < MIN_AREA_M2 - 1e-6; }
+// Würde ein Schritt nach unten die Mindestgröße unterschreiten?
+function minusBlocked(key) {
+  if (state.ratio169) {
+    const list = sizes169(), i = list.findIndex((s) => s.rows === state.rows);
+    return i <= 0;
+  }
+  const old = state[key];
+  if (old <= LIMITS[key][0]) return true;
+  state[key] = old - 1;
+  const blocked = belowMin();
+  state[key] = old;
+  return blocked;
+}
+// Zu kleine Wand (alte Links, eingetippte Maße) auf die Mindestgröße vergrößern: erst Breite, dann Höhe
+function ensureMinArea() {
+  while (belowMin() && state.cols < LIMITS.cols[1]) state.cols++;
+  while (belowMin() && state.rows < LIMITS.rows[1]) state.rows++;
+}
+let minFlashTimer = null;
+function flashMinNote() {
+  clearTimeout(minFlashTimer);
+  minFlashTimer = setTimeout(() => { minFlashTimer = null; updateSizeDisplay(); }, 2500);
+  updateSizeDisplay();
+}
+function minNoteHtml() {
+  const blocked = ['cols', 'rows'].filter(minusBlocked);
+  ['cols', 'rows'].forEach((k) => document.getElementById(k + 'Minus').classList.toggle('at-min', blocked.includes(k)));
+  if (minFlashTimer) return `<br><span class="min-note flash">${tr(`Kleiner geht's nicht, die Mindestgröße ist ${MIN_AREA_M2}m².`, `That's the minimum: ${MIN_AREA_M2}m².`)}</span>`;
+  if (!blocked.length) return '';
+  const text = IS_FEST ? tr(`Mindestgröße: ${MIN_AREA_M2}m²`, `Minimum size: ${MIN_AREA_M2}m²`)
+    : tr(`Mindestgröße: ${MIN_AREA_M2}m² (z. B. 6 Panels à 0,5×1m)`, `Minimum size: ${MIN_AREA_M2}m² (e.g. 6 panels of 0.5×1m)`);
+  return `<br><span class="min-note">${text}</span>`;
+}
+
 // 16:9-Raster: alle Wandgrößen, die im Panelraster höchstens 5 % von 16:9 abweichen,
 // eine pro Höhenstufe, aufsteigend sortiert.
 const RATIO_169 = 16 / 9, RATIO_TOL = 0.05;
@@ -3628,6 +3668,7 @@ function sizes169() {
   for (let r = rMin; r <= rMax; r++) {
     const c = Math.round((r * panelH * RATIO_169) / panelW);
     if (c < cMin || c > cMax) continue;
+    if (c * panelW * r * panelH < MIN_AREA_M2 - 1e-6) continue; // unter Mindestgröße
     if (Math.abs((c * panelW) / (r * panelH) / RATIO_169 - 1) <= RATIO_TOL) out.push({ cols: c, rows: r });
   }
   return out;
@@ -3673,7 +3714,7 @@ function updateSizeDisplay() {
     ? `${nRows}× 960 / ${nRows * 2}× 480<br>${tr('übereinander', 'high')}`
     : `${IS_FEST ? nRows : rowsCount} Panel${nRows === 1 ? '' : 's'}<br>${tr('übereinander', 'high')}`;
   document.getElementById('panelTotal').innerHTML = `<b>${tr('Gesamt', 'Total')}: ${L.total} Panels</b><br>${panelMixText(L)}`
-    + (state.ratio169 ? `<br><span class="ratio-note">${ratioText()}</span>` : '');
+    + (state.ratio169 ? `<br><span class="ratio-note">${ratioText()}</span>` : '') + minNoteHtml();
   const note = document.getElementById('sizeNote');
   if (note) note.textContent = tr('Die Wand besteht aus Panels mit 960 × 960 mm, bei Zwischengrößen kommen am Rand Panels mit 640 × 480 mm dazu.',
     'The wall is built from 960 × 960 mm panels. For in-between sizes, 640 × 480 mm panels are added at the edge.');
@@ -3700,6 +3741,7 @@ function applySizeInput(input, key) {
 });
 
 document.getElementById('colsMinus').addEventListener('click', () => {
+  if (minusBlocked('cols')) { flashMinNote(); return; }
   if (!step169(-1)) state.cols = clamp(state.cols - 1, ...LIMITS.cols);
   updateSizeDisplay();
   rebuild();
@@ -3710,6 +3752,7 @@ document.getElementById('colsPlus').addEventListener('click', () => {
   rebuild();
 });
 document.getElementById('rowsMinus').addEventListener('click', () => {
+  if (minusBlocked('rows')) { flashMinNote(); return; }
   if (!step169(-1)) state.rows = clamp(state.rows - 1, ...LIMITS.rows);
   updateSizeDisplay();
   rebuild();
