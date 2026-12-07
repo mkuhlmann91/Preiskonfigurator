@@ -122,6 +122,10 @@
   .ratio-wrap .info-wrap{flex-shrink:0;}
   .ratio-toggle input:focus-visible ~ .sw{outline:2px solid var(--accent);outline-offset:2px;}
   .panel-total .ratio-note{color:var(--accent);}
+  .panel-total .min-note{color:var(--muted);}
+  .panel-total .min-note.flash{color:var(--accent);font-weight:600;}
+  .stepper button.at-min{opacity:.35;cursor:not-allowed;}
+  .stepper button.at-min:hover{background:none;}
   .panel-total b{color:var(--white);font-weight:600;}
   .size-note{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--muted);}
 
